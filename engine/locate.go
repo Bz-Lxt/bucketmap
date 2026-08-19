@@ -27,7 +27,8 @@ func (e *Engine) LocateMany(ctx context.Context, keys []string) ([]types.Placeme
 	return e.bucket.LocateMany(keys)
 }
 
-// LocateBatch 把 keys 按 256 一批切片定位，避免大批量时长时间持锁。
+// LocateBatch 把 keys 按 batch 一批切片定位，整段在锁内完成，保证多次
+// 批量定位看到的环视图一致。每片复用 LocateMany 的公共入口，避免逻辑分叉。
 func (e *Engine) LocateBatch(ctx context.Context, keys []string, batch int) ([]types.Placement, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, types.ErrCanceled
@@ -36,15 +37,15 @@ func (e *Engine) LocateBatch(ctx context.Context, keys []string, batch int) ([]t
 		batch = types.DefaultReplica
 	}
 	out := make([]types.Placement, 0, len(keys))
+	e.mu.Lock()
+	defer e.mu.Unlock()
 	for i := 0; i < len(keys); i += batch {
 		j := i + batch
 		if j > len(keys) {
 			j = len(keys)
 		}
 		chunk := keys[i:j]
-		e.mu.Lock()
-		ps, err := e.bucket.LocateMany(chunk)
-		e.mu.Unlock()
+		ps, err := e.LocateMany(ctx, chunk)
 		if err != nil {
 			return out, err
 		}
