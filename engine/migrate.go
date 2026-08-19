@@ -24,9 +24,6 @@ func (e *Engine) Migrate(ctx context.Context, from, to string) (types.Migration,
 	var targetWeight int
 	if to != "" {
 		target := types.FindNode(e.bucket.Nodes(), to)
-		if target == nil {
-			return types.Migration{}, types.ErrNotFound
-		}
 		targetWeight = target.Weight
 	}
 	plist, err := e.db.PlacementsOf(ctx, from)
