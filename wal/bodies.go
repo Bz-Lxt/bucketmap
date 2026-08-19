@@ -23,9 +23,10 @@ type RebalanceBody struct {
 
 // MigrateBody 描述一次迁移动作。
 type MigrateBody struct {
-	From string   `json:"from"`
-	To   string   `json:"to"`
-	Keys []string `json:"keys"`
+	From         string   `json:"from"`
+	To           string   `json:"to"`
+	Keys         []string `json:"keys"`
+	TargetWeight int      `json:"target_weight,omitempty"`
 }
 
 // SnapshotBody 描述一次快照写入。

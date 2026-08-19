@@ -19,7 +19,16 @@ func (e *Engine) Migrate(ctx context.Context, from, to string) (types.Migration,
 	if !e.bucket.Has(from) {
 		return types.Migration{}, types.ErrNotFound
 	}
-	// 从 SQLite 取 from 当前承担的全部键
+	// 显式迁移目标必须真实存在于环上：取目标节点详情用于核对容量，
+	// 缺失则拒绝迁移，避免向一个无人承担的节点改写归属。
+	var targetWeight int
+	if to != "" {
+		target := types.FindNode(e.bucket.Nodes(), to)
+		if target == nil {
+			return types.Migration{}, types.ErrNotFound
+		}
+		targetWeight = target.Weight
+	}
 	plist, err := e.db.PlacementsOf(ctx, from)
 	if err != nil {
 		return types.Migration{}, err
@@ -37,6 +46,7 @@ func (e *Engine) Migrate(ctx context.Context, from, to string) (types.Migration,
 	if err != nil {
 		return types.Migration{}, err
 	}
+	mig.TargetWeight = targetWeight
 	// 落盘：把 from 的 placements 改写到 to（to 为空时不改写，留给 Leave 处理）。
 	if to != "" && mig.Count > 0 {
 		if _, err := e.db.ReassignPlacement(ctx, from, to); err != nil {
@@ -44,7 +54,7 @@ func (e *Engine) Migrate(ctx context.Context, from, to string) (types.Migration,
 		}
 	}
 	// 写一条 Migrate 记录到 WAL，便于审计。
-	body, _ := wal.EncodeJSON(wal.MigrateBody{From: from, To: to, Keys: mig.Keys})
+	body, _ := wal.EncodeJSON(wal.MigrateBody{From: from, To: to, Keys: mig.Keys, TargetWeight: targetWeight})
 	rec, werr := e.appendNow(ctx, types.OpMigrate, body)
 	if werr == nil {
 		_ = e.db.AppendJournal(ctx, rec)

@@ -37,10 +37,11 @@ type Placement struct {
 
 // Migration 描述一次 from->to 的键迁移计划。
 type Migration struct {
-	From  string   `json:"from"`
-	To    string   `json:"to"`
-	Keys  []string `json:"keys"`
-	Count int      `json:"count"`
+	From         string   `json:"from"`
+	To           string   `json:"to"`
+	Keys         []string `json:"keys"`
+	Count        int      `json:"count"`
+	TargetWeight int      `json:"target_weight,omitempty"`
 }
 
 // Snapshot 是环在某一时刻的可序列化快照，落盘后用于恢复。
