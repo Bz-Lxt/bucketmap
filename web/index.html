@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>bucketmap</title>
+<style>
+body{font-family:ui-sans-serif,system-ui;margin:0;background:#0b1220;color:#e5eefc}
+header{padding:20px 28px;background:#111b2e;border-bottom:1px solid #243044}
+main{padding:24px 28px;display:grid;gap:16px}
+card{display:block;background:#152238;border:1px solid #243044;border-radius:12px;padding:16px}
+h1{font-size:22px;margin:0}h2{font-size:15px;margin:0 0 8px;color:#9fb3c8}
+a{color:#7dd3fc}code{background:#0b1220;padding:2px 6px;border-radius:4px;color:#a5f3fc}
+.input{width:240px;background:#0b1220;border:1px solid #243044;color:#e5eefc;padding:6px 8px;border-radius:6px}
+button{background:#2563eb;border:0;color:#fff;padding:7px 14px;border-radius:6px;cursor:pointer}
+button:hover{background:#1d4ed8}
+.row{display:flex;gap:8px;align-items:center}
+</style></head>
+<body>
+<header><h1>bucketmap 运维页</h1><p style="color:#9fb3c8;margin:6px 0 0">一致性哈希桶 · SQLite + WAL · 端口 18128</p></header>
+<main>
+<card><h2>健康检查</h2><p><a href="/health">/health</a></p></card>
+<card>
+<h2>定位键</h2>
+<div class="row">
+<input id="key" class="input" placeholder="输入 key">
+<button onclick="locate()">Locate</button>
+</div>
+<pre id="loc" style="white-space:pre-wrap;color:#a5f3fc"></pre>
+</card>
+<card><h2>节点列表</h2><p><a href="/v1/nodes">/v1/nodes</a></p></card>
+<card><h2>迁移预览</h2><p><a href="/v1/migrate?from=a&to=b">/v1/migrate?from=a&to=b</a></p></card>
+<card><h2>计数</h2><pre id="met" style="color:#a5f3fc"></pre></card>
+</main>
+<script>
+function show(id,t){document.getElementById(id).textContent=t}
+async function locate(){
+  const k=document.getElementById('key').value;
+  const r=await fetch('/v1/locate?key='+encodeURIComponent(k));
+  show('loc',r.status+' '+await r.text());
+}
+fetch('/health').then(r=>r.json()).then(j=>show('met',JSON.stringify(j,null,2)));
+</script>
+</body></html>
